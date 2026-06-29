@@ -46,7 +46,7 @@ describe('bookmarkSlice', () => {
     it('optimistically adds an id on pending when not saved', () => {
       const state = bookmarkReducer(
         initialState,
-        toggleBookmark.pending('rid', { questionId: 'q1' }),
+        toggleBookmark.pending('rid', { questionId: 'q1', isBookmarked: false }),
       );
       expect(state.savedIds).toContain('q1');
     });
@@ -54,19 +54,29 @@ describe('bookmarkSlice', () => {
     it('optimistically removes an id on pending when already saved', () => {
       const state = bookmarkReducer(
         { ...initialState, savedIds: ['q1'] },
-        toggleBookmark.pending('rid', { questionId: 'q1' }),
+        toggleBookmark.pending('rid', { questionId: 'q1', isBookmarked: true }),
       );
       expect(state.savedIds).not.toContain('q1');
     });
 
     it('reverts the optimistic add on rejection', () => {
+      // pending optimistically added q1 (isBookmarked: false); rejection must remove it
       const optimistic = { ...initialState, savedIds: ['q1'] };
       const state = bookmarkReducer(
         optimistic,
-        toggleBookmark.rejected(null, 'rid', { questionId: 'q1' }, 'failed'),
+        toggleBookmark.rejected(null, 'rid', { questionId: 'q1', isBookmarked: false }, 'failed'),
       );
       expect(state.savedIds).not.toContain('q1');
       expect(state.error).toBe('failed');
+    });
+
+    it('reverts the optimistic remove on rejection', () => {
+      // pending optimistically removed q1 (isBookmarked: true); rejection must add it back
+      const state = bookmarkReducer(
+        { ...initialState, savedIds: [] },
+        toggleBookmark.rejected(null, 'rid', { questionId: 'q1', isBookmarked: true }, 'failed'),
+      );
+      expect(state.savedIds).toContain('q1');
     });
 
     it('removes a question from savedQuestions when unsaved (fulfilled bookmarked:false)', () => {
@@ -74,6 +84,7 @@ describe('bookmarkSlice', () => {
         { ...initialState, savedQuestions: [{ _id: 'q1' }, { _id: 'q2' }] },
         toggleBookmark.fulfilled({ questionId: 'q1', bookmarked: false }, 'rid', {
           questionId: 'q1',
+          isBookmarked: true,
         }),
       );
       expect(state.savedQuestions.map((q) => q._id)).toEqual(['q2']);

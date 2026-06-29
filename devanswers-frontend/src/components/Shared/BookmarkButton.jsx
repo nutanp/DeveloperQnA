@@ -28,7 +28,7 @@ const BookmarkButton = ({
       return;
     }
 
-    dispatch(toggleBookmark({ questionId }));
+    dispatch(toggleBookmark({ questionId, isBookmarked }));
   };
 
   return (

@@ -49,19 +49,20 @@ export const fetchSavedQuestions = createAsyncThunk(
   },
 );
 
-// Toggle a bookmark. Optimistically flips savedIds in `pending` and reverts on `rejected`.
+// Toggle a bookmark. The caller passes the CURRENT saved state (isBookmarked) so the
+// request direction is deterministic — we must not re-read savedIds here, because the
+// `pending` reducer below runs first and has already optimistically flipped it.
 export const toggleBookmark = createAsyncThunk(
   "bookmark/toggleBookmark",
-  async ({ questionId }, { getState, rejectWithValue }) => {
+  async ({ questionId, isBookmarked }, { getState, rejectWithValue }) => {
     try {
       const { token } = getState().user.userInfo || {};
-      const wasSaved = getState().bookmark.savedIds.includes(questionId);
-      if (wasSaved) {
+      if (isBookmarked) {
         await removeBookmark(questionId, token);
       } else {
         await addBookmark(questionId, token);
       }
-      return { questionId, bookmarked: !wasSaved };
+      return { questionId, bookmarked: !isBookmarked };
     } catch (error) {
       return rejectWithValue(
         error.response?.data?.message || error.message || "Failed to update bookmark",
@@ -99,13 +100,15 @@ const bookmarkSlice = createSlice({
         state.error = action.payload || action.error.message;
       })
 
-      // toggle (optimistic)
+      // toggle (optimistic) — direction comes from the arg, applied idempotently
       .addCase(toggleBookmark.pending, (state, action) => {
         state.error = null;
-        const { questionId } = action.meta.arg;
-        if (state.savedIds.includes(questionId)) {
+        const { questionId, isBookmarked } = action.meta.arg;
+        if (isBookmarked) {
+          // was saved -> optimistically remove
           state.savedIds = state.savedIds.filter((id) => id !== questionId);
-        } else {
+        } else if (!state.savedIds.includes(questionId)) {
+          // was not saved -> optimistically add
           state.savedIds.push(questionId);
         }
       })
@@ -119,12 +122,16 @@ const bookmarkSlice = createSlice({
         }
       })
       .addCase(toggleBookmark.rejected, (state, action) => {
-        // Revert the optimistic change.
-        const { questionId } = action.meta.arg;
-        if (state.savedIds.includes(questionId)) {
-          state.savedIds = state.savedIds.filter((id) => id !== questionId);
+        // Revert the optimistic change (undo what `pending` did).
+        const { questionId, isBookmarked } = action.meta.arg;
+        if (isBookmarked) {
+          // we optimistically removed it -> add it back
+          if (!state.savedIds.includes(questionId)) {
+            state.savedIds.push(questionId);
+          }
         } else {
-          state.savedIds.push(questionId);
+          // we optimistically added it -> remove it
+          state.savedIds = state.savedIds.filter((id) => id !== questionId);
         }
         state.error = action.payload || action.error.message;
       })
