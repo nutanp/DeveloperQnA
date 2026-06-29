@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm test)",
+      "Bash(npm run lint)",
+      "Bash(npm run build)",
+      "Bash(npm run dev)",
+      "Bash(npm install)",
+      "Bash(npx vitest run:*)",
+      "Bash(npx eslint:*)",
+      "Read(./**)",
+      "Edit(./**)",
+      "Write(./specs/**)"
+    ],
+    "deny": [
+      "Read(./**/.env)",
+      "Bash(npm run populate)"
+    ]
+  }
+}
