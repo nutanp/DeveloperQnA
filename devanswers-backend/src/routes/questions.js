@@ -14,6 +14,10 @@ import {
   getAnswersByQuestionId,
   createAnswer,
 } from "../controllers/answerController.js";
+import {
+  addBookmark,
+  removeBookmark,
+} from "../controllers/bookmarkController.js";
 import authenticate from "../middleware/authHandler.js";
 
 const router = express.Router();
@@ -30,6 +34,8 @@ router.put("/:id", authenticate, updateQuestion);
 router.delete("/:id", authenticate, deleteQuestion);
 router.post("/:id/upvote", authenticate, upvoteQuestion);
 router.post("/:id/downvote", authenticate, downvoteQuestion);
+router.post("/:id/bookmark", authenticate, addBookmark);
+router.delete("/:id/bookmark", authenticate, removeBookmark);
 router.post("/:questionId/answers", authenticate, createAnswer);
 
 export default router;

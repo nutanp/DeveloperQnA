@@ -2,6 +2,7 @@ import Question from "../models/Question.js";
 import { createAppError } from "../utils/createAppError.js";
 import Answer from "../models/Answer.js";
 import Tag from "../models/Tag.js";
+import Bookmark from "../models/Bookmark.js";
 import { handleVote } from "./voteService.js";
 import { getAI, extractJSON } from "../utils/geminiClient.js";
 
@@ -153,6 +154,7 @@ export const deleteQuestionService = async (id, loggedInUser) => {
 
   await Question.findByIdAndDelete(id);
   await Answer.deleteMany({ questionId: id }); // optional: delete related answers
+  await Bookmark.deleteMany({ question: id }); // remove this question from everyone's saved list
 
   return question;
 };

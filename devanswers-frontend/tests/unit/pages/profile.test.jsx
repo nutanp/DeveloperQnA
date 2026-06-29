@@ -19,10 +19,17 @@ vi.mock('react-router-dom', async () => {
 
 const createMockStore = ({
   userInfo = { userId: 'u1', name: 'TestUser', token: 'tok' },
+  savedQuestions = [],
 } = {}) => {
   return configureStore({
     reducer: {
       user: () => ({ userInfo, loading: false, error: null }),
+      bookmark: () => ({
+        savedIds: savedQuestions.map((q) => q._id),
+        savedQuestions,
+        loading: false,
+        error: null,
+      }),
     },
   });
 };
@@ -90,5 +97,30 @@ describe('Profile Page', () => {
     // Full Name and Email inputs should now be enabled
     expect(screen.getByPlaceholderText(/enter your name/i)).not.toBeDisabled();
     expect(screen.getByPlaceholderText(/enter your email/i)).not.toBeDisabled();
+  });
+
+  it('shows the Saved Questions section with an empty state when none saved', () => {
+    renderProfile({ savedQuestions: [] });
+    expect(screen.getByText('Saved Questions')).toBeInTheDocument();
+    expect(screen.getByText(/no saved questions yet/i)).toBeInTheDocument();
+  });
+
+  it('renders saved questions in the Saved Questions section', () => {
+    renderProfile({
+      savedQuestions: [
+        {
+          _id: 'q1',
+          title: 'My Saved Question',
+          description: 'desc',
+          tags: [],
+          author: { _id: 'u1', name: 'TestUser' },
+          voteCount: 1,
+          answerCount: 0,
+          createdAt: '2026-01-01T00:00:00.000Z',
+        },
+      ],
+    });
+    expect(screen.getByText('My Saved Question')).toBeInTheDocument();
+    expect(screen.queryByText(/no saved questions yet/i)).not.toBeInTheDocument();
   });
 });

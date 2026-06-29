@@ -11,6 +11,7 @@ import {
 import Question from "../../../src/models/Question.js";
 import Answer from "../../../src/models/Answer.js";
 import Tag from "../../../src/models/Tag.js";
+import Bookmark from "../../../src/models/Bookmark.js";
 import { handleVote } from "../../../src/services/voteService.js";
 
 // Mock the models and services
@@ -18,6 +19,7 @@ import { handleVote } from "../../../src/services/voteService.js";
 vi.mock("../../../src/models/Question.js");
 vi.mock("../../../src/models/Answer.js");
 vi.mock("../../../src/models/Tag.js");
+vi.mock("../../../src/models/Bookmark.js");
 vi.mock("../../../src/services/voteService.js");
 
 describe("questionService", () => {
@@ -449,6 +451,7 @@ describe("questionService", () => {
       Question.findById = vi.fn().mockResolvedValue(mockQuestion);
       Question.findByIdAndDelete = vi.fn().mockResolvedValue(mockQuestion);
       Answer.deleteMany = vi.fn().mockResolvedValue({ deletedCount: 2 });
+      Bookmark.deleteMany = vi.fn().mockResolvedValue({ deletedCount: 1 });
 
       const loggedInUser = { id: "user123", isAdmin: false };
 
@@ -474,6 +477,7 @@ describe("questionService", () => {
       Question.findById = vi.fn().mockResolvedValue(mockQuestion);
       Question.findByIdAndDelete = vi.fn().mockResolvedValue(mockQuestion);
       Answer.deleteMany = vi.fn().mockResolvedValue({});
+      Bookmark.deleteMany = vi.fn().mockResolvedValue({});
 
       const loggedInUser = { id: "admin789", isAdmin: true };
 
@@ -531,6 +535,7 @@ describe("questionService", () => {
       Question.findById = vi.fn().mockResolvedValue(mockQuestion);
       Question.findByIdAndDelete = vi.fn().mockResolvedValue(mockQuestion);
       Answer.deleteMany = vi.fn().mockResolvedValue({ deletedCount: 3 });
+      Bookmark.deleteMany = vi.fn().mockResolvedValue({ deletedCount: 0 });
 
       // Act
       await deleteQuestionService("question123", {

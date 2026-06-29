@@ -165,6 +165,29 @@ export const handlers = [
     return HttpResponse.json({ data: questions });
   }),
 
+  // ── Bookmark endpoints ────────────────────────────────────────────────────
+  http.get(`${BASE_URL}/bookmarks`, () => {
+    return HttpResponse.json({ success: true, data: [] });
+  }),
+
+  http.get(`${BASE_URL}/bookmarks/ids`, () => {
+    return HttpResponse.json({ success: true, data: [] });
+  }),
+
+  http.post(`${BASE_URL}/questions/:id/bookmark`, ({ params }) => {
+    return HttpResponse.json(
+      { success: true, data: { questionId: params.id, bookmarked: true } },
+      { status: 201 },
+    );
+  }),
+
+  http.delete(`${BASE_URL}/questions/:id/bookmark`, ({ params }) => {
+    return HttpResponse.json({
+      success: true,
+      data: { questionId: params.id, bookmarked: false },
+    });
+  }),
+
   // ── User stats endpoint ───────────────────────────────────────────────────
   http.get(`${BASE_URL}/auth/stats/:userId`, ({ params }) => {
     return HttpResponse.json({

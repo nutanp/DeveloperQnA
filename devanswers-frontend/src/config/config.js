@@ -47,3 +47,11 @@ export const AI_API = {
   IMPROVE_QUESTION: '/questions/improve',
   SUMMARIZE_ANSWERS: '/answers/summarize',
 };
+
+// Bookmark API Endpoints
+export const BOOKMARK_API = {
+  ADD: (questionId) => `/questions/${questionId}/bookmark`,
+  REMOVE: (questionId) => `/questions/${questionId}/bookmark`,
+  GET_ALL: "/bookmarks",
+  GET_IDS: "/bookmarks/ids",
+};

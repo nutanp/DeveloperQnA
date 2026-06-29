@@ -1,5 +1,8 @@
+import { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Outlet } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
 
+import { fetchBookmarkIds } from './reducers/bookmarkSlice.js';
 import Home from './pages/Question/Home.jsx';
 import QuestionDetail from './pages/Question/QuestionDetail.jsx';
 import PostQuestion from './pages/Question/PostQuestion.jsx';
@@ -11,6 +14,16 @@ import BaseLayout from './layouts/BaseLayout.jsx';
 import SideBarLayout from './layouts/SideBarLayout.jsx';
 
 function App() {
+  const dispatch = useDispatch();
+  const token = useSelector((state) => state.user.userInfo?.token);
+
+  // When an authenticated session is present (on load and after login),
+  // load the set of saved question ids so bookmark icons render correctly.
+  useEffect(() => {
+    if (token) {
+      dispatch(fetchBookmarkIds());
+    }
+  }, [token, dispatch]);
 
   return (
     <Router>
