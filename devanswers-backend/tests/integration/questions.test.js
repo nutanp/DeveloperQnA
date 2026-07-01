@@ -276,9 +276,33 @@ describe('Questions API', () => {
     expect(response.body.message).toBe('Question updated successfully');
     expect(response.body.data.title).toBe(updateData.title);
     expect(response.body.data.description).toBe(updateData.description);
+    expect(response.body.data.isEdited).toBe(true);
 
     const updatedQuestion = await Question.findById(question._id);
     expect(updatedQuestion.title).toBe(updateData.title);
+  });
+
+  it('PUT /api/questions/:id -> should reject a blank title with 400', async () => {
+    const question = await createQuestion({ author: mockUser._id });
+
+    const response = await request(app)
+      .put(`/api/questions/${question._id}`)
+      .set('Authorization', `Bearer ${jwtToken}`)
+      .send({ title: '   ', description: 'still here', tags: 'a' });
+
+    expect(response.status).toBe(400);
+    expect(response.body.success).toBe(false);
+  });
+
+  it('voting on a question does not mark it as edited', async () => {
+    const question = await createQuestion({ author: mockUser._id });
+
+    await request(app)
+      .post(`/api/questions/${question._id}/upvote`)
+      .set('Authorization', `Bearer ${jwtToken}`);
+
+    const voted = await Question.findById(question._id);
+    expect(voted.isEdited).toBe(false);
   });
 
   it('PUT /api/questions/:id -> should return 404 for non-existent question ID', async () => {

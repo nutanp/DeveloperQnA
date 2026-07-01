@@ -20,7 +20,7 @@ app.use(helmet());
 
 const limiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes
-    limit: 100, // limit each IP to 100 requests per windowMs
+    limit: 1000, // limit each IP to 1000 requests per windowMs
     standardHeaders: 'draft-8', // RFC 6585 combined RateLimit header (v8.x API)
     legacyHeaders: false,
 });

@@ -10,6 +10,8 @@ import { describe, it, expect } from 'vitest';
 import questionReducer, {
   fetchQuestions,
   postQuestion,
+  updateQuestion,
+  updateAnswer,
 } from '../../../src/reducers/questionSlice.js';
 
 describe('questionSlice', () => {
@@ -98,6 +100,66 @@ describe('questionSlice', () => {
 
       expect(state.loading).toBe(false);
       expect(state.error).toBe(errorMessage);
+    });
+  });
+
+  describe('updateQuestion async thunk', () => {
+    it('updates the current question in place (content, isEdited, tags)', () => {
+      const startState = {
+        ...initialState,
+        currentQuestion: {
+          _id: 'q1',
+          title: 'Old',
+          description: 'Old desc',
+          tags: [{ _id: 't1', name: 'old' }],
+          author: { _id: 'user-1', name: 'Alice' },
+          answers: [],
+          isEdited: false,
+        },
+      };
+
+      const payload = { _id: 'q1', title: 'New', description: 'New desc', isEdited: true };
+      const state = questionReducer(
+        startState,
+        updateQuestion.fulfilled(payload, '', {
+          id: 'q1',
+          title: 'New',
+          description: 'New desc',
+          tags: 'react, redux',
+        })
+      );
+
+      expect(state.currentQuestion.title).toBe('New');
+      expect(state.currentQuestion.description).toBe('New desc');
+      expect(state.currentQuestion.isEdited).toBe(true);
+      expect(state.currentQuestion.tags.map((t) => t.name)).toEqual(['react', 'redux']);
+      // author preserved (not clobbered by the unpopulated update payload)
+      expect(state.currentQuestion.author.name).toBe('Alice');
+    });
+  });
+
+  describe('updateAnswer async thunk', () => {
+    it('replaces the matching answer in currentQuestion in place', () => {
+      const startState = {
+        ...initialState,
+        currentQuestion: {
+          _id: 'q1',
+          answers: [
+            { _id: 'a1', answerText: 'Old', isEdited: false },
+            { _id: 'a2', answerText: 'Other', isEdited: false },
+          ],
+        },
+      };
+
+      const payload = { _id: 'a1', answerText: 'Edited', isEdited: true };
+      const state = questionReducer(
+        startState,
+        updateAnswer.fulfilled(payload, '', { answerId: 'a1', answerText: 'Edited' })
+      );
+
+      expect(state.currentQuestion.answers[0].answerText).toBe('Edited');
+      expect(state.currentQuestion.answers[0].isEdited).toBe(true);
+      expect(state.currentQuestion.answers[1].answerText).toBe('Other');
     });
   });
 });

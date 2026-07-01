@@ -374,6 +374,39 @@ describe("questionService", () => {
       expect(result).toEqual(mockUpdatedQuestion);
     });
 
+    // Marks the question as edited
+    it("should set isEdited to true on update", async () => {
+      const loggedInUser = { id: "user123", isAdmin: false };
+      Question.findById = vi
+        .fn()
+        .mockResolvedValue({ _id: "question123", author: { toString: () => "user123" } });
+      Question.findByIdAndUpdate = vi.fn().mockResolvedValue({ _id: "question123" });
+      Tag.findOne = vi.fn().mockResolvedValue({ _id: "tag1" });
+
+      await updateQuestionService("question123", "T", "D", "tag", loggedInUser);
+
+      expect(Question.findByIdAndUpdate).toHaveBeenCalledWith(
+        "question123",
+        expect.objectContaining({ isEdited: true }),
+        { new: true },
+      );
+    });
+
+    // Validation - empty title/description rejected
+    it("should throw 400 when title or description is blank", async () => {
+      const loggedInUser = { id: "user123", isAdmin: false };
+      Question.findById = vi
+        .fn()
+        .mockResolvedValue({ _id: "question123", author: { toString: () => "user123" } });
+
+      await expect(
+        updateQuestionService("question123", "   ", "Description", "tag", loggedInUser),
+      ).rejects.toMatchObject({ statusCode: 400 });
+      await expect(
+        updateQuestionService("question123", "Title", "", "tag", loggedInUser),
+      ).rejects.toMatchObject({ statusCode: 400 });
+    });
+
     // Error case - question not found
     it("should throw 404 if question not found during update", async () => {
       // Arrange

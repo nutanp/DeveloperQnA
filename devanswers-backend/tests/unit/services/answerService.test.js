@@ -194,7 +194,25 @@ describe('answerService', () => {
       // Assert
       expect(Answer.findById).toHaveBeenCalledWith('answer123');
       expect(mockAnswer.save).toHaveBeenCalled();
+      expect(mockAnswer.isEdited).toBe(true);
       expect(result).toEqual(mockPopulatedAnswer);
+    });
+
+    // Validation - blank answer text rejected
+    it('should throw 400 when answer text is blank', async () => {
+      const loggedInUser = { id: 'user123', isAdmin: false };
+      const mockAnswer = {
+        _id: 'answer123',
+        author: { toString: () => 'user123' },
+        answerText: 'Original text',
+        save: vi.fn(),
+      };
+      Answer.findById = vi.fn().mockResolvedValue(mockAnswer);
+
+      await expect(
+        updateAnswerService('answer123', '   ', loggedInUser)
+      ).rejects.toMatchObject({ statusCode: 400 });
+      expect(mockAnswer.save).not.toHaveBeenCalled();
     });
 
     // Error case - answer not found

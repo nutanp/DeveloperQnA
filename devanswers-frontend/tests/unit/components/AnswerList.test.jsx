@@ -97,4 +97,47 @@ describe('AnswerList Component', () => {
     renderAnswerList([]);
     expect(screen.getByText('0 Answers')).toBeInTheDocument();
   });
+
+  describe('editing', () => {
+    // a1 is authored by user-2; this one is authored by the logged-in user-1
+    const ownAnswer = {
+      _id: 'a-own',
+      answerText: 'My own answer.',
+      author: { _id: 'user-1', name: 'Me' },
+      voteCount: 1,
+      createdAt: '2026-01-16T00:00:00.000Z',
+    };
+
+    it('shows an edit pencil only on the user’s own answer', () => {
+      renderAnswerList([mockAnswers[0], ownAnswer]);
+      // exactly one edit affordance (for the owned answer)
+      expect(screen.getAllByLabelText('Edit answer')).toHaveLength(1);
+    });
+
+    it('opens a pre-filled textarea when the pencil is clicked', async () => {
+      renderAnswerList([ownAnswer]);
+      await userEvent.click(screen.getByLabelText('Edit answer'));
+      expect(screen.getByLabelText('Answer text')).toHaveValue('My own answer.');
+    });
+
+    it('disables Save when the answer text is cleared', async () => {
+      renderAnswerList([ownAnswer]);
+      await userEvent.click(screen.getByLabelText('Edit answer'));
+      await userEvent.clear(screen.getByLabelText('Answer text'));
+      expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    });
+
+    it('cancels editing and restores the original text', async () => {
+      renderAnswerList([ownAnswer]);
+      await userEvent.click(screen.getByLabelText('Edit answer'));
+      await userEvent.click(screen.getByRole('button', { name: /cancel/i }));
+      expect(screen.queryByLabelText('Answer text')).not.toBeInTheDocument();
+      expect(screen.getByText('My own answer.')).toBeInTheDocument();
+    });
+
+    it('shows an "edited" indicator only on edited answers', () => {
+      renderAnswerList([ownAnswer, { ...mockAnswers[1], isEdited: true }]);
+      expect(screen.getByText(/edited/i)).toBeInTheDocument();
+    });
+  });
 });

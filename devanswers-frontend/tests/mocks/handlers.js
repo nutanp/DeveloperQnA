@@ -73,6 +73,19 @@ export const handlers = [
     return HttpResponse.json({ data: newQuestion }, { status: 201 });
   }),
 
+  http.put(`${BASE_URL}/questions/:id`, async ({ request, params }) => {
+    const body = await request.json();
+    if (!body.title?.trim() || !body.description?.trim()) {
+      return HttpResponse.json(
+        { message: "Title and description are required" },
+        { status: 400 },
+      );
+    }
+    return HttpResponse.json({
+      data: { _id: params.id, ...body, isEdited: true },
+    });
+  }),
+
   http.post(`${BASE_URL}/questions/:id/upvote`, ({ params }) => {
     const question = mockQuestions.find((q) => q._id === params.id);
 
@@ -150,6 +163,25 @@ export const handlers = [
 
     return HttpResponse.json({
       data: { ...answer, voteCount: answer.voteCount - 1 },
+    });
+  }),
+
+  http.put(`${BASE_URL}/answers/:answerId`, async ({ request, params }) => {
+    const body = await request.json();
+    if (!body.answerText?.trim()) {
+      return HttpResponse.json(
+        { message: "Answer text is required" },
+        { status: 400 },
+      );
+    }
+    return HttpResponse.json({
+      data: {
+        _id: params.answerId,
+        answerText: body.answerText,
+        author: { _id: "user-1", name: "Alice Johnson" },
+        voteCount: 0,
+        isEdited: true,
+      },
     });
   }),
 

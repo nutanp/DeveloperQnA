@@ -6,8 +6,13 @@ import {
   upvoteQuestion,
   downvoteQuestion,
   createAnswerForQuestion,
+  updateQuestion as updateQuestionApi,
 } from "../services/questionService.js";
-import { upvoteAnswer, downvoteAnswer } from "../services/answerService.js";
+import {
+  upvoteAnswer,
+  downvoteAnswer,
+  updateAnswer as updateAnswerApi,
+} from "../services/answerService.js";
 
 const initialState = {
   questions: [],
@@ -122,6 +127,38 @@ export const postAnswer = createAsyncThunk(
   },
 );
 
+export const updateQuestion = createAsyncThunk(
+  "question/updateQuestion",
+  async ({ id, title, description, tags }, { getState, rejectWithValue }) => {
+    try {
+      const { token } = getState().user.userInfo || {};
+      return await updateQuestionApi(id, { title, description, tags }, token);
+    } catch (error) {
+      return rejectWithValue(
+        error.response?.data?.message ||
+          error.message ||
+          "Failed to update question",
+      );
+    }
+  },
+);
+
+export const updateAnswer = createAsyncThunk(
+  "question/updateAnswer",
+  async ({ answerId, answerText }, { getState, rejectWithValue }) => {
+    try {
+      const { token } = getState().user.userInfo || {};
+      return await updateAnswerApi(answerId, answerText, token);
+    } catch (error) {
+      return rejectWithValue(
+        error.response?.data?.message ||
+          error.message ||
+          "Failed to update answer",
+      );
+    }
+  },
+);
+
 const questionSlice = createSlice({
   name: "question",
   initialState,
@@ -217,6 +254,50 @@ const questionSlice = createSlice({
       })
       .addCase(postAnswer.rejected, (state, action) => {
         state.loading = false;
+        state.error = action.payload || action.error.message;
+      })
+
+      // edit question — update in place (tags reflected from submitted string)
+      .addCase(updateQuestion.fulfilled, (state, action) => {
+        const updated = action.payload;
+        const tagObjects = (action.meta.arg.tags || "")
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean)
+          .map((name) => ({ name }));
+        if (state.currentQuestion && state.currentQuestion._id === updated._id) {
+          state.currentQuestion.title = updated.title;
+          state.currentQuestion.description = updated.description;
+          state.currentQuestion.isEdited = updated.isEdited;
+          state.currentQuestion.tags = tagObjects;
+        }
+        const idx = state.questions.findIndex((q) => q._id === updated._id);
+        if (idx !== -1) {
+          state.questions[idx].title = updated.title;
+          state.questions[idx].description = updated.description;
+          state.questions[idx].isEdited = updated.isEdited;
+        }
+      })
+      .addCase(updateQuestion.rejected, (state, action) => {
+        state.error = action.payload || action.error.message;
+      })
+
+      // edit answer — replace the matching answer in place
+      .addCase(updateAnswer.fulfilled, (state, action) => {
+        const updated = action.payload;
+        if (state.currentQuestion?.answers) {
+          const idx = state.currentQuestion.answers.findIndex(
+            (a) => a._id === updated._id,
+          );
+          if (idx !== -1) {
+            state.currentQuestion.answers[idx] = {
+              ...state.currentQuestion.answers[idx],
+              ...updated,
+            };
+          }
+        }
+      })
+      .addCase(updateAnswer.rejected, (state, action) => {
         state.error = action.payload || action.error.message;
       });
   },
